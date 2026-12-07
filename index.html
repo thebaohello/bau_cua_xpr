@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Bầu Cua XPR Network - Web3 Folk Game</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏮</text></svg>">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Be Vietnam Pro & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Proton Web SDK (XPR Network) CDN -->
-    <script src="https://unpkg.com/@proton/web-sdk@4.2.15/dist/index.umd.js" crossorigin="anonymous"></script>
+    <!-- Proton Web SDK (XPR Network) - Không dùng crossorigin để tránh bị chặn CORS -->
+    <script id="proton-sdk-script" src="https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.2.15/dist/index.umd.js"></script>
 
     <style>
         :root {
@@ -628,7 +629,7 @@
         ];
 
         const state = {
-            networkMode: 'demo', // 'demo' | 'mainnet'
+            networkMode: 'demo',
             accountName: 'bao.proton',
             houseAccount: 'nhacai1',
             rpcEndpoint: 'https://proton.greymass.com',
@@ -737,7 +738,7 @@
 
         /**
          * ============================================================================
-         * 3. RENDERING & SMOOTH DOM UPDATES (NO FULL RE-RENDER ON CLICK)
+         * 3. RENDERING & SMOOTH DOM UPDATES
          * ============================================================================
          */
         function formatXPR(amount) {
@@ -1283,16 +1284,62 @@
 
         /**
          * ============================================================================
-         * 7. XPR NETWORK WEBAUTH SDK (CONNECT + RESTORE + LOGOUT) & HYPERION WATCHER
+         * 7. XPR NETWORK WEBAUTH SDK (MULTI-CDN LOADER + CONNECT + RESTORE)
          * ============================================================================
          */
         function getProtonConnectFn() {
-            const sdk = window.ProtonWebSDK;
-            if (!sdk) return null;
-            if (typeof sdk === 'function') return sdk;
-            if (typeof sdk.default === 'function') return sdk.default;
-            if (typeof sdk.connectWallet === 'function') return sdk.connectWallet;
+            const candidates = [
+                window.ProtonWebSDK,
+                window.ProtonWeb,
+                window.protonWebSDK,
+                window.proton
+            ];
+
+            for (const sdk of candidates) {
+                if (!sdk) continue;
+                if (typeof sdk === 'function') return sdk;
+                if (typeof sdk.default === 'function') return sdk.default;
+                if (typeof sdk.connectWallet === 'function') return sdk.connectWallet;
+                if (sdk.ProtonWebSDK && typeof sdk.ProtonWebSDK.connectWallet === 'function') {
+                    return sdk.ProtonWebSDK.connectWallet;
+                }
+            }
             return null;
+        }
+
+        function loadScriptUrl(url) {
+            return new Promise((resolve) => {
+                if (getProtonConnectFn()) return resolve(true);
+                const s = document.createElement('script');
+                s.src = url;
+                s.async = true;
+                s.onload = () => resolve(!!getProtonConnectFn());
+                s.onerror = () => resolve(false);
+                document.head.appendChild(s);
+            });
+        }
+
+        async function ensureProtonSdkLoaded() {
+            if (getProtonConnectFn()) return true;
+
+            // Đợi tối đa 1.5s nếu thẻ script trong <head> đang tải
+            for (let i = 0; i < 15; i++) {
+                await new Promise(r => setTimeout(r, 100));
+                if (getProtonConnectFn()) return true;
+            }
+
+            // Nạp dự phòng qua các CDN khác không dùng crossorigin
+            const fallbackCdns = [
+                'https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.2.15/dist/index.umd.js',
+                'https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.4.0/dist/index.umd.js',
+                'https://unpkg.com/@proton/web-sdk@4.2.15/dist/index.umd.js'
+            ];
+
+            for (const url of fallbackCdns) {
+                const ok = await loadScriptUrl(url);
+                if (ok) return true;
+            }
+            return false;
         }
 
         function switchNetworkMode(mode) {
@@ -1359,22 +1406,22 @@
 
             if (!restoreOnly) {
                 closeWalletModal();
-            }
-
-            const connectFn = getProtonConnectFn();
-            if (!connectFn) {
-                if (!restoreOnly) {
-                    showToast('Không tải được thư viện @proton/web-sdk. Hãy kiểm tra kết nối mạng.', 'error');
-                }
-                return;
+                showToast('Đang khởi tạo kết nối ví WebAuth...', 'info');
             }
 
             state.isConnectingWallet = true;
-            if (!restoreOnly) {
-                showToast('Đang mở hộp thoại kết nối ví WebAuth...', 'info');
-            }
 
             try {
+                const sdkReady = await ensureProtonSdkLoaded();
+                const connectFn = getProtonConnectFn();
+
+                if (!sdkReady || !connectFn) {
+                    if (!restoreOnly) {
+                        showToast('Không tải được SDK WebAuth từ CDN. Hãy kiểm tra mạng hoặc tắt AdBlock.', 'error');
+                    }
+                    return;
+                }
+
                 const endpoints = Array.from(new Set([state.rpcEndpoint, ...RPC_ENDPOINTS]));
                 const result = await connectFn({
                     linkOptions: {
@@ -1417,8 +1464,8 @@
                 console.error('WebAuth connection error:', error);
                 if (!restoreOnly) {
                     const msg = window.location.protocol === 'file:'
-                        ? 'Cần chạy qua HTTPS (như GitHub Pages) hoặc localhost để kết nối ví WebAuth!'
-                        : `Kết nối WebAuth chưa thành công: ${error?.message || 'Đã đóng cửa sổ'}`;
+                        ? 'Cần chạy qua HTTPS (GitHub Pages) để kết nối ví WebAuth!'
+                        : `Kết nối WebAuth chưa hoàn tất: ${error?.message || 'Đã đóng cửa sổ'}`;
                     showToast(msg, 'warning');
                 }
             } finally {

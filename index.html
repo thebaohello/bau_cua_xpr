@@ -11,8 +11,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Proton Web SDK (XPR Network) - Không dùng crossorigin để tránh bị chặn CORS -->
-    <script id="proton-sdk-script" src="https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.2.15/dist/index.umd.js"></script>
+
+    <!-- Nạp @proton/web-sdk qua esm.sh và gắn thẳng vào window.ProtonWebSDK -->
+    <script type="module">
+        import * as ProtonSDKModule from 'https://esm.sh/@proton/web-sdk@4.2.15';
+        window.ProtonWebSDK = ProtonSDKModule.default || ProtonSDKModule.connectWallet || ProtonSDKModule;
+        window.dispatchEvent(new Event('proton-sdk-ready'));
+    </script>
 
     <style>
         :root {
@@ -60,7 +65,6 @@
             text-shadow: 0 2px 4px rgba(0,0,0,0.4);
         }
 
-        /* 3D Arcade Buttons */
         .btn-3d-gold {
             background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
             color: #270305;
@@ -121,7 +125,6 @@
             box-shadow: 0 1px 0 #064e3b;
         }
 
-        /* Betting Tile Styling - GPU Accelerated */
         .bet-tile {
             background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
             border: 3px solid #d97706;
@@ -168,7 +171,6 @@
             background: linear-gradient(145deg, #fef9c3 0%, #fde047 100%);
         }
 
-        /* Casino Chip Styling */
         .poker-chip {
             border-radius: 9999px;
             border: 3px dashed rgba(255, 255, 255, 0.85);
@@ -190,7 +192,6 @@
             box-shadow: 0 10px 15px rgba(250, 204, 21, 0.5), 0 0 0 3px #fef08a;
         }
 
-        /* Plate & Bowl */
         .plate-base {
             background: radial-gradient(circle at 35% 35%, #f8fafc 0%, #cbd5e1 65%, #64748b 100%);
             border: 6px solid #eab308;
@@ -260,7 +261,6 @@
     <!-- Top Navigation & XPR Wallet Bar -->
     <header class="sticky top-0 z-40 bg-[#2a0205]/95 backdrop-blur-md border-b-2 border-yellow-600/70 shadow-xl">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand / Logo -->
             <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-700 flex items-center justify-center shadow-lg border border-yellow-200 text-2xl">
                     🏮
@@ -276,15 +276,12 @@
                 </div>
             </div>
 
-            <!-- Network Mode Switch & Wallet Controls -->
             <div class="flex items-center gap-2 sm:gap-3 ml-auto flex-wrap">
-                <!-- Sound Toggle -->
                 <button id="btn-sound" onclick="toggleSound()" title="Bật/Tắt âm thanh"
                     class="p-2.5 rounded-xl bg-red-950/90 border border-yellow-600/50 text-yellow-400 hover:bg-red-900 transition">
                     <span id="sound-icon" class="text-base">🔊</span>
                 </button>
 
-                <!-- Mode Selector: Demo vs WebAuth -->
                 <div class="flex items-center bg-black/40 p-1 rounded-xl border border-yellow-700/50 text-xs">
                     <button id="mode-demo-btn" onclick="switchNetworkMode('demo')"
                         class="px-2.5 py-1.5 rounded-lg font-semibold transition bg-yellow-500 text-red-950 shadow">
@@ -296,7 +293,6 @@
                     </button>
                 </div>
 
-                <!-- Balance Display -->
                 <div class="flex items-center gap-2 bg-black/50 px-3 py-1.5 rounded-xl border border-yellow-500/60 shadow-inner">
                     <div class="w-5 h-5 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-400 flex items-center justify-center text-[10px] font-bold text-white shadow">
                         X
@@ -311,14 +307,12 @@
                             <span id="ui-balance">10,000</span> <span class="text-xs font-normal text-amber-400">XPR</span>
                         </div>
                     </div>
-                    <!-- Top-up Demo Faucet Button -->
                     <button id="btn-faucet" onclick="claimDemoFaucet()" title="Nhận thêm 5,000 XPR Demo"
                         class="ml-1 px-2 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-[11px] font-bold text-white border border-emerald-400/50 transition">
                         +Faucet
                     </button>
                 </div>
 
-                <!-- WebAuth Wallet Button -->
                 <div class="flex items-center gap-1.5">
                     <button id="btn-wallet" onclick="handleWalletAction()"
                         class="btn-3d-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2">
@@ -336,22 +330,17 @@
         </div>
     </header>
 
-    <!-- Toast / Notification Banner -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
 
-    <!-- Main Content Grid -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <!-- LEFT / CENTER COLUMN: Bowl Arena & Betting Table -->
         <div class="lg:col-span-8 flex flex-col gap-5">
 
-            <!-- Shaker Arena (Bát & Đĩa) -->
             <section class="bg-red-950/60 backdrop-blur-sm rounded-3xl p-4 sm:p-6 gold-border relative overflow-hidden">
                 <div class="absolute -top-2 -left-2 text-3xl opacity-30 pointer-events-none">🌸</div>
                 <div class="absolute -top-2 -right-2 text-3xl opacity-30 pointer-events-none">🌸</div>
 
                 <div class="flex flex-col md:flex-row items-center justify-between gap-6">
-                    <!-- Status & Round Info -->
                     <div class="flex-1 text-center md:text-left space-y-2">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 border border-yellow-500/40 text-xs font-semibold text-yellow-300">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -364,7 +353,6 @@
                             Chọn mệnh giá chip XPR bên dưới và bấm vào các linh vật để đặt cược. Trúng 1 mặt ăn x1, 2 mặt ăn x2, 3 mặt ăn x3!
                         </p>
 
-                        <!-- Action Buttons for Shaker -->
                         <div class="pt-3 flex flex-wrap items-center justify-center md:justify-start gap-3">
                             <button id="btn-roll" onclick="startRollSequence()"
                                 class="btn-3d-gold px-6 py-3 rounded-2xl text-base font-extrabold uppercase tracking-wide flex items-center gap-2">
@@ -381,7 +369,6 @@
                         </div>
                     </div>
 
-                    <!-- 3D Plate & Bowl Visual -->
                     <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center shrink-0">
                         <div id="shaker-assembly" class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-full plate-base flex items-center justify-center">
                             <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-full plate-inner flex items-center justify-center relative shadow-inner">
@@ -401,7 +388,6 @@
                                 </div>
                             </div>
 
-                            <!-- Bowl Cover (Bát Úp) -->
                             <div id="bowl-cover" onclick="manualToggleBowl()" title="Bấm để mở/úp bát"
                                 class="bowl-cover bowl-opened absolute inset-2 rounded-full flex flex-col items-center justify-center cursor-pointer z-20">
                                 <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full border-2 border-yellow-400/50 flex items-center justify-center">
@@ -418,7 +404,6 @@
                 </div>
             </section>
 
-            <!-- Betting Board (6 Mascots) -->
             <section class="bg-[#053b2c]/90 backdrop-blur-sm rounded-3xl p-4 sm:p-6 border-4 border-yellow-600 shadow-2xl">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-yellow-300 flex items-center gap-2">
@@ -427,10 +412,8 @@
                     <span class="text-xs text-emerald-200/80">Chạm vào ô để đặt chip</span>
                 </div>
 
-                <!-- 3x2 Grid of Bầu Cua -->
                 <div id="betting-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"></div>
 
-                <!-- Chip Selector & Bet Controls -->
                 <div class="mt-6 pt-4 border-t border-emerald-700/70 flex flex-col md:flex-row items-center justify-between gap-4">
                     <div class="flex items-center justify-center flex-wrap gap-2 sm:gap-2.5">
                         <button onclick="selectChip(0.1)" data-chip="0.1"
@@ -479,10 +462,8 @@
             </section>
         </div>
 
-        <!-- RIGHT COLUMN: Quick Config, History & XPR Blockchain Logs -->
         <aside class="lg:col-span-4 flex flex-col gap-5">
 
-            <!-- Quick Mainnet Config Panel -->
             <section class="bg-red-950/80 backdrop-blur-sm rounded-3xl p-4 sm:p-5 gold-border space-y-3">
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-yellow-300 flex items-center gap-2">
@@ -521,7 +502,6 @@
                 </div>
             </section>
 
-            <!-- Recent Rounds History -->
             <section class="bg-red-950/70 backdrop-blur-sm rounded-3xl p-4 sm:p-5 gold-border">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-sm font-extrabold uppercase tracking-wider text-yellow-300 flex items-center gap-2">
@@ -537,7 +517,6 @@
                 </div>
             </section>
 
-            <!-- XPR Network Blockchain Transaction Log -->
             <section class="bg-[#0d1117]/95 backdrop-blur-sm rounded-3xl p-4 sm:p-5 border-2 border-purple-500/50 shadow-2xl flex-1 flex flex-col">
                 <div class="flex items-center justify-between mb-2">
                     <div class="flex items-center gap-2">
@@ -581,10 +560,6 @@
                 Ứng dụng hỗ trợ <strong>WebAuth Wallet</strong> (iOS / Android / Web) thông qua <code class="text-purple-300">@proton/web-sdk</code> trên XPR Mainnet. Chọn chế độ vận hành bên dưới:
             </p>
 
-            <div id="protocol-warning" class="hidden p-3 rounded-xl bg-amber-950/90 border border-amber-500/60 text-[11px] text-amber-200 leading-relaxed">
-                ⚠️ Bạn đang mở file trực tiếp qua <code class="text-yellow-300">file://</code>. Ví WebAuth yêu cầu chạy qua <strong>HTTPS</strong> hoặc <strong>localhost</strong> (ví dụ GitHub Pages) để mở QR/DeepLink.
-            </div>
-
             <div class="space-y-3 pt-1">
                 <button id="btn-connect-webauth-modal" onclick="connectRealWebAuth(false)"
                     class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-600 hover:to-indigo-600 border border-purple-400/50 flex items-center justify-between text-left transition shadow-lg">
@@ -608,11 +583,6 @@
     </div>
 
     <script>
-        /**
-         * ============================================================================
-         * 1. GAME CONFIGURATION & STATE
-         * ============================================================================
-         */
         const ITEMS = [
             { id: 'nai', name: 'Nai', emoji: '🦌', color: 'text-amber-800', badgeBg: 'bg-amber-600' },
             { id: 'bau', name: 'Bầu', emoji: '🎃', color: 'text-emerald-800', badgeBg: 'bg-emerald-600' },
@@ -651,11 +621,6 @@
             isConnectingWallet: false
         };
 
-        /**
-         * ============================================================================
-         * 2. WEB AUDIO API SOUND SYNTHESIZER
-         * ============================================================================
-         */
         let audioCtx = null;
 
         function getAudioContext() {
@@ -736,11 +701,6 @@
             showToast(state.soundEnabled ? 'Đã bật âm thanh hiệu ứng' : 'Đã tắt âm thanh', 'info');
         }
 
-        /**
-         * ============================================================================
-         * 3. RENDERING & SMOOTH DOM UPDATES
-         * ============================================================================
-         */
         function formatXPR(amount) {
             return Number(amount).toLocaleString('en-US', {
                 minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
@@ -895,11 +855,6 @@
             showToast(state.autoScanPayouts ? 'Đã bật tự động quét trả thưởng.' : 'Đã tắt tự động quét trả thưởng.', 'info');
         }
 
-        /**
-         * ============================================================================
-         * 4. BETTING LOGIC
-         * ============================================================================
-         */
         function selectChip(amount) {
             state.selectedChip = amount;
             playSound('chip');
@@ -982,11 +937,6 @@
             showToast(`Đã đặt lại ${formatXPR(prevTotal)} XPR giống ván trước!`, 'success');
         }
 
-        /**
-         * ============================================================================
-         * 5. SHAKING BOWL, RANDOM DICE & XPR TRANSFER LOGIC
-         * ============================================================================
-         */
         function generateBetMemo() {
             const parts = [];
             for (const [key, val] of Object.entries(state.bets)) {
@@ -1197,11 +1147,6 @@
             bowl.classList.toggle('bowl-opened', !state.isBowlClosed);
         }
 
-        /**
-         * ============================================================================
-         * 6. HISTORY & BLOCKCHAIN LOG RENDERERS
-         * ============================================================================
-         */
         function addHistoryEntry(roundId, rolledResults, totalBet, totalReturn) {
             state.history.unshift({
                 roundId,
@@ -1282,64 +1227,30 @@
             document.getElementById('tx-log-list').innerHTML = '';
         }
 
-        /**
-         * ============================================================================
-         * 7. XPR NETWORK WEBAUTH SDK (MULTI-CDN LOADER + CONNECT + RESTORE)
-         * ============================================================================
-         */
         function getProtonConnectFn() {
-            const candidates = [
-                window.ProtonWebSDK,
-                window.ProtonWeb,
-                window.protonWebSDK,
-                window.proton
-            ];
-
-            for (const sdk of candidates) {
-                if (!sdk) continue;
-                if (typeof sdk === 'function') return sdk;
-                if (typeof sdk.default === 'function') return sdk.default;
-                if (typeof sdk.connectWallet === 'function') return sdk.connectWallet;
-                if (sdk.ProtonWebSDK && typeof sdk.ProtonWebSDK.connectWallet === 'function') {
-                    return sdk.ProtonWebSDK.connectWallet;
-                }
-            }
+            const sdk = window.ProtonWebSDK;
+            if (!sdk) return null;
+            if (typeof sdk === 'function') return sdk;
+            if (typeof sdk.default === 'function') return sdk.default;
+            if (typeof sdk.connectWallet === 'function') return sdk.connectWallet;
             return null;
-        }
-
-        function loadScriptUrl(url) {
-            return new Promise((resolve) => {
-                if (getProtonConnectFn()) return resolve(true);
-                const s = document.createElement('script');
-                s.src = url;
-                s.async = true;
-                s.onload = () => resolve(!!getProtonConnectFn());
-                s.onerror = () => resolve(false);
-                document.head.appendChild(s);
-            });
         }
 
         async function ensureProtonSdkLoaded() {
             if (getProtonConnectFn()) return true;
 
-            // Đợi tối đa 1.5s nếu thẻ script trong <head> đang tải
-            for (let i = 0; i < 15; i++) {
-                await new Promise(r => setTimeout(r, 100));
-                if (getProtonConnectFn()) return true;
-            }
+            await new Promise((resolve) => {
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    resolve();
+                };
+                window.addEventListener('proton-sdk-ready', finish, { once: true });
+                setTimeout(finish, 3000);
+            });
 
-            // Nạp dự phòng qua các CDN khác không dùng crossorigin
-            const fallbackCdns = [
-                'https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.2.15/dist/index.umd.js',
-                'https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.4.0/dist/index.umd.js',
-                'https://unpkg.com/@proton/web-sdk@4.2.15/dist/index.umd.js'
-            ];
-
-            for (const url of fallbackCdns) {
-                const ok = await loadScriptUrl(url);
-                if (ok) return true;
-            }
-            return false;
+            return !!getProtonConnectFn();
         }
 
         function switchNetworkMode(mode) {
@@ -1374,12 +1285,6 @@
 
         function openWalletModal() {
             const modal = document.getElementById('wallet-modal');
-            const warn = document.getElementById('protocol-warning');
-            if (window.location.protocol === 'file:') {
-                warn.classList.remove('hidden');
-            } else {
-                warn.classList.add('hidden');
-            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -1417,7 +1322,7 @@
 
                 if (!sdkReady || !connectFn) {
                     if (!restoreOnly) {
-                        showToast('Không tải được SDK WebAuth từ CDN. Hãy kiểm tra mạng hoặc tắt AdBlock.', 'error');
+                        showToast('Không tải được SDK WebAuth. Hãy kiểm tra mạng hoặc thử tải lại trang.', 'error');
                     }
                     return;
                 }
@@ -1463,10 +1368,7 @@
             } catch (error) {
                 console.error('WebAuth connection error:', error);
                 if (!restoreOnly) {
-                    const msg = window.location.protocol === 'file:'
-                        ? 'Cần chạy qua HTTPS (GitHub Pages) để kết nối ví WebAuth!'
-                        : `Kết nối WebAuth chưa hoàn tất: ${error?.message || 'Đã đóng cửa sổ'}`;
-                    showToast(msg, 'warning');
+                    showToast(`Kết nối WebAuth chưa hoàn tất: ${error?.message || 'Đã hủy hoặc đóng cửa sổ'}`, 'warning');
                 }
             } finally {
                 state.isConnectingWallet = false;
@@ -1594,11 +1496,6 @@
             showToast('Faucet Testnet: Đã cộng +5,000 XPR vào ví Demo!', 'success');
         }
 
-        /**
-         * ============================================================================
-         * 8. CUSTOM NON-BLOCKING TOAST SYSTEM
-         * ============================================================================
-         */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -1622,7 +1519,6 @@
             }, 3000);
         }
 
-        // Initialize App on Load
         window.addEventListener('DOMContentLoaded', () => {
             const savedHouse = localStorage.getItem('baucua_xpr_house');
             const savedRpc = localStorage.getItem('baucua_xpr_rpc');
@@ -1638,7 +1534,6 @@
             initBettingBoard();
             updateHeaderAndTotals();
 
-            // Tự động khôi phục phiên WebAuth nếu người dùng đã đăng nhập trước đó
             connectRealWebAuth(true);
 
             setInterval(() => {

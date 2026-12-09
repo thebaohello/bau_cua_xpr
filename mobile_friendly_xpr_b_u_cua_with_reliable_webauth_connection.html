@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bầu Cua XPR Network - Web3 Folk Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@proton/web-sdk@4.2.20/dist/index.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --bg-crimson: #3a0408;
+            --bg-crimson-dark: #220104;
+            --gold-light: #fde047;
+            --gold-main: #eab308;
+            --gold-dark: #a16207;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: radial-gradient(circle at top, #5c0910 0%, var(--bg-crimson) 45%, var(--bg-crimson-dark) 100%);
+            color: #fef3c7;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bg-pattern {
+            background-image: radial-gradient(rgba(234, 179, 8, 0.08) 1px, transparent 1px),
+                              radial-gradient(rgba(234, 179, 8, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+        }
+
+        .gold-border {
+            border: 2px solid #ca8a04;
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.2), inset 0 0 10px rgba(234, 179, 8, 0.15);
+        }
+
+        .gold-text {
+            background: linear-gradient(to bottom, #fef08a 0%, #eab308 50%, #b45309 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-3d-gold {
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            color: #270305;
+            border: 1px solid #fef08a;
+            box-shadow: 0 4px 0 #713f12, 0 6px 12px rgba(0, 0, 0, 0.5);
+            transition: all 0.1s ease;
+        }
+        .btn-3d-gold:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #713f12;
+        }
+        .btn-3d-gold:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-3d-red {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            color: #fff;
+            border: 1px solid #f87171;
+            box-shadow: 0 4px 0 #450a0a;
+            transition: all 0.1s ease;
+        }
+        .btn-3d-red:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #450a0a;
+        }
+
+        .btn-3d-emerald {
+            background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+            color: #fff;
+            border: 1px solid #6ee7b7;
+            box-shadow: 0 4px 0 #064e3b;
+            transition: all 0.1s ease;
+        }
+        .btn-3d-emerald:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #064e3b;
+        }
+
+        .bet-tile {
+            background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+            border: 3px solid #d97706;
+            box-shadow: 0 5px 0 #78350f, 0 8px 14px rgba(0,0,0,0.4);
+            transition: transform 0.12s ease;
+            touch-action: manipulation;
+        }
+        .bet-tile:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #78350f;
+        }
+
+        @keyframes winPulse {
+            0%, 100% {
+                box-shadow: 0 0 15px #facc15, inset 0 0 12px #fde047;
+                border-color: #fef08a;
+            }
+            50% {
+                box-shadow: 0 0 28px #fef08a, inset 0 0 22px #facc15;
+                border-color: #ffffff;
+            }
+        }
+        .tile-winner {
+            animation: winPulse 0.85s infinite ease-in-out;
+            background: linear-gradient(145deg, #fef9c3 0%, #fde047 100%);
+        }
+
+        .poker-chip {
+            border-radius: 9999px;
+            border: 3px dashed rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.45);
+            transition: all 0.15s ease;
+            touch-action: manipulation;
+        }
+        .poker-chip.selected {
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 8px 14px rgba(250, 204, 21, 0.5), 0 0 0 3px #fef08a;
+        }
+
+        .plate-base {
+            background: radial-gradient(circle at 35% 35%, #f8fafc 0%, #cbd5e1 65%, #64748b 100%);
+            border: 6px solid #eab308;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.75);
+        }
+        .plate-inner {
+            background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 80%, #94a3b8 100%);
+            border: 2px dashed #ca8a04;
+        }
+
+        .bowl-cover {
+            background: radial-gradient(circle at 30% 25%, #dc2626 0%, #991b1b 55%, #450a0a 100%);
+            border: 4px solid #facc15;
+            box-shadow: 0 18px 28px rgba(0,0,0,0.85);
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+        }
+        .bowl-knob {
+            background: radial-gradient(circle at 30% 30%, #fef08a 0%, #eab308 60%, #854d0e 100%);
+        }
+        .bowl-opened {
+            transform: translate(115%, -35%) rotate(28deg) scale(0.85);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes shakeHard {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-12px, -8px) rotate(-6deg); }
+            40% { transform: translate(12px, 8px) rotate(6deg); }
+            60% { transform: translate(-10px, 8px) rotate(-4deg); }
+            80% { transform: translate(10px, -8px) rotate(4deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .is-shaking {
+            animation: shakeHard 0.25s infinite ease-in-out;
+        }
+
+        .dice-item {
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            border: 2px solid #cbd5e1;
+            box-shadow: 0 5px 0 #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-pattern flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-[#2a0205]/95 backdrop-blur-md border-b-2 border-yellow-600/70 shadow-xl">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-700 flex items-center justify-center border border-yellow-200 text-xl sm:text-2xl">
+                    🏮
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-base sm:text-xl font-extrabold gold-text uppercase">Bầu Cua XPR</h1>
+                        <span class="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase rounded-full bg-purple-900/80 text-purple-200 border border-purple-500/50">
+                            XPR Web3
+                        </span>
+                    </div>
+                    <p class="text-[10px] text-amber-200/70 hidden sm:block">Hỗ trợ cả Điện thoại & PC • XPR Network</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-end">
+                <button id="btn-sound" onclick="appToggleSound()" title="Bật/Tắt âm thanh"
+                    class="p-2 rounded-xl bg-red-950/90 border border-yellow-600/50 text-yellow-400">
+                    <span id="sound-icon" class="text-sm">🔊</span>
+                </button>
+
+                <div class="flex items-center bg-black/40 p-0.5 rounded-xl border border-yellow-700/50 text-[11px]">
+                    <button id="mode-demo-btn" onclick="appSwitchMode('demo')"
+                        class="px-2 py-1 rounded-lg font-semibold transition bg-yellow-500 text-red-950">
+                        Demo
+                    </button>
+                    <button id="mode-mainnet-btn" onclick="appSwitchMode('mainnet')"
+                        class="px-2 py-1 rounded-lg font-semibold text-amber-200/80">
+                        Mainnet
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-black/50 px-2.5 py-1 rounded-xl border border-yellow-500/60">
+                    <div class="text-right">
+                        <div class="text-[9px] text-amber-300/70 leading-none">Số dư</div>
+                        <div class="text-xs sm:text-sm font-extrabold text-yellow-300 font-mono-code">
+                            <span id="ui-balance">10,000</span> <span class="text-[10px] text-amber-400">XPR</span>
+                        </div>
+                    </div>
+                    <button id="btn-faucet" onclick="appClaimFaucet()"
+                        class="px-1.5 py-0.5 rounded-lg bg-emerald-700/80 text-[10px] font-bold text-white border border-emerald-400/50">
+                        +5k
+                    </button>
+                </div>
+
+                <button id="btn-wallet" onclick="appOpenWalletModal()"
+                    class="btn-3d-gold px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                    <span>👛</span>
+                    <span id="wallet-btn-text">bao.proton (Demo)</span>
+                </button>
+
+                <button id="btn-disconnect" onclick="appDisconnectWallet()"
+                    class="hidden px-2.5 py-1.5 rounded-xl bg-rose-900/90 border border-rose-400/50 text-rose-100 text-xs font-bold">
+                    Đổi ví
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-16 right-3 z-50 flex flex-col gap-2 pointer-events-none max-w-[290px] sm:max-w-sm"></div>
+
+    <!-- Main Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 flex flex-col gap-4 sm:gap-5">
+            <!-- Bowl Arena -->
+            <section class="bg-red-950/60 backdrop-blur-sm rounded-3xl p-4 sm:p-6 gold-border">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-5">
+                    <div class="flex-1 text-center md:text-left space-y-2">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 border border-yellow-500/40 text-[11px] font-semibold text-yellow-300">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>Phiên #<span id="round-number">1024</span> • Nhà cái: <code id="ui-house-badge" class="text-purple-300">nhacai1</code></span>
+                        </div>
+                        <h2 id="game-status-title" class="text-xl sm:text-3xl font-extrabold text-white">
+                            Mời đặt cược cửa may mắn!
+                        </h2>
+                        <p id="game-status-sub" class="text-xs sm:text-sm text-amber-200/80">
+                            Chọn chip XPR bên dưới và chạm vào linh vật để đặt cược. Trúng 1 mặt ăn x1, 2 mặt ăn x2, 3 mặt ăn x3!
+                        </p>
+
+                        <div class="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                            <button id="btn-roll" onclick="appStartRoll()"
+                                class="btn-3d-gold px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl text-sm sm:text-base font-extrabold uppercase flex items-center gap-2">
+                                <span>🎲</span>
+                                <span id="btn-roll-text">Xóc & Đặt Cược</span>
+                            </button>
+
+                            <div class="bg-black/40 px-3.5 py-2 rounded-2xl border border-yellow-600/40 text-left">
+                                <div class="text-[10px] uppercase text-amber-300/70 font-semibold">Tổng cược ván này</div>
+                                <div class="text-sm sm:text-base font-extrabold text-yellow-400 font-mono-code">
+                                    <span id="ui-total-bet">0</span> XPR
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plate & Bowl -->
+                    <div class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center shrink-0">
+                        <div id="shaker-assembly" class="relative w-48 h-48 sm:w-60 sm:h-60 rounded-full plate-base flex items-center justify-center">
+                            <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full plate-inner flex items-center justify-center relative">
+                                <div id="dice-container" class="grid grid-cols-2 gap-1.5 sm:gap-2 place-items-center p-2">
+                                    <div id="die-0" class="dice-item w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center col-span-2">
+                                        <span class="text-2xl sm:text-4xl">🦌</span>
+                                        <span class="text-[9px] font-bold text-slate-700 uppercase">Nai</span>
+                                    </div>
+                                    <div id="die-1" class="dice-item w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center">
+                                        <span class="text-2xl sm:text-4xl">🎃</span>
+                                        <span class="text-[9px] font-bold text-slate-700 uppercase">Bầu</span>
+                                    </div>
+                                    <div id="die-2" class="dice-item w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center">
+                                        <span class="text-2xl sm:text-4xl">🦀</span>
+                                        <span class="text-[9px] font-bold text-slate-700 uppercase">Cua</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="bowl-cover" onclick="appToggleBowl()"
+                                class="bowl-cover bowl-opened absolute inset-2 rounded-full flex flex-col items-center justify-center cursor-pointer z-20">
+                                <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-2 border-yellow-400/50 flex items-center justify-center">
+                                    <div class="w-11 h-11 rounded-full bowl-knob border-2 border-yellow-200 flex items-center justify-center text-xs font-extrabold text-red-950">
+                                        XPR
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Betting Board -->
+            <section class="bg-[#053b2c]/90 backdrop-blur-sm rounded-3xl p-3.5 sm:p-6 border-4 border-yellow-600 shadow-2xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs sm:text-base font-extrabold uppercase tracking-wider text-yellow-300">
+                        🎯 Bàn Cược Thần Tài (1 : 1)
+                    </h3>
+                    <span class="text-[11px] text-emerald-200/80">Chạm để đặt chip</span>
+                </div>
+
+                <div id="betting-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4"></div>
+
+                <div class="mt-5 pt-4 border-t border-emerald-700/70 flex flex-col md:flex-row items-center justify-between gap-3.5">
+                    <div class="flex items-center justify-center flex-wrap gap-2">
+                        <button onclick="appSelectChip(0.1)" data-chip="0.1"
+                            class="poker-chip w-11 h-11 bg-gradient-to-b from-teal-500 to-cyan-700 flex flex-col items-center justify-center text-white font-extrabold text-[11px]">
+                            <span>0.1</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                        <button onclick="appSelectChip(0.5)" data-chip="0.5"
+                            class="poker-chip w-11 h-11 bg-gradient-to-b from-indigo-500 to-blue-800 flex flex-col items-center justify-center text-white font-extrabold text-[11px]">
+                            <span>0.5</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                        <button onclick="appSelectChip(1)" data-chip="1"
+                            class="poker-chip selected w-11 h-11 bg-gradient-to-b from-sky-500 to-blue-700 flex flex-col items-center justify-center text-white font-extrabold text-xs">
+                            <span>1</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                        <button onclick="appSelectChip(10)" data-chip="10"
+                            class="poker-chip w-11 h-11 bg-gradient-to-b from-emerald-500 to-green-700 flex flex-col items-center justify-center text-white font-extrabold text-xs">
+                            <span>10</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                        <button onclick="appSelectChip(50)" data-chip="50"
+                            class="poker-chip w-11 h-11 bg-gradient-to-b from-amber-500 to-orange-700 flex flex-col items-center justify-center text-white font-extrabold text-xs">
+                            <span>50</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                        <button onclick="appSelectChip(100)" data-chip="100"
+                            class="poker-chip w-11 h-11 bg-gradient-to-b from-rose-500 to-red-700 flex flex-col items-center justify-center text-white font-extrabold text-xs">
+                            <span>100</span>
+                            <span class="text-[7px] opacity-80">XPR</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 w-full md:w-auto justify-center">
+                        <button onclick="appRebet()" class="btn-3d-emerald flex-1 md:flex-initial px-4 py-2.5 rounded-xl text-xs font-bold">
+                            🔄 Cược lại
+                        </button>
+                        <button onclick="appClearBets()" class="btn-3d-red flex-1 md:flex-initial px-4 py-2.5 rounded-xl text-xs font-bold">
+                            🗑️ Xóa cược
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="lg:col-span-4 flex flex-col gap-4 sm:gap-5">
+            <section class="bg-red-950/80 rounded-3xl p-4 sm:p-5 gold-border space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase text-yellow-300">⚙️ Cấu Hình XPR Mainnet</h3>
+                    <span id="watcher-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-900/80 text-emerald-300">
+                        Auto-Scan: ON
+                    </span>
+                </div>
+                <div class="text-xs space-y-2">
+                    <div>
+                        <label class="block text-[10px] uppercase font-bold text-amber-300/80 mb-1">Nhà cái (House Account)</label>
+                        <input id="cfg-house-account" type="text" value="nhacai1"
+                            class="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-yellow-600/50 text-yellow-200 font-mono-code text-xs" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase font-bold text-amber-300/80 mb-1">RPC Endpoint</label>
+                        <input id="cfg-rpc-endpoint" type="text" value="https://proton.greymass.com"
+                            class="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-yellow-600/50 text-amber-100 font-mono-code text-[11px]" />
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center gap-2 text-[11px] text-amber-100/90">
+                            <input id="cfg-auto-payout-scan" type="checkbox" checked onchange="appToggleAutoScan()" class="rounded accent-yellow-500 w-4 h-4" />
+                            <span>Tự động quét trả thưởng</span>
+                        </label>
+                        <button type="button" onclick="appSaveConfig()"
+                            class="px-3 py-1.5 rounded-xl bg-yellow-500 text-red-950 font-extrabold text-[11px]">
+                            Lưu
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-red-950/70 rounded-3xl p-4 sm:p-5 gold-border">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase text-yellow-300">📜 Lịch Sử Phiên</h3>
+                    <span id="history-count" class="text-xs text-amber-300/70">0 ván</span>
+                </div>
+                <div id="history-list" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+                    <div class="text-center py-5 text-xs text-amber-200/50 italic">Chưa có ván đấu nào.</div>
+                </div>
+            </section>
+
+            <section class="bg-[#0d1117]/95 rounded-3xl p-4 sm:p-5 border-2 border-purple-500/50 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase text-purple-300">XPR Blockchain Tx Log</h3>
+                    <button onclick="appClearLogs()" class="text-[11px] text-slate-400 underline">Xóa log</button>
+                </div>
+                <div id="tx-log-list" class="font-mono-code text-[11px] space-y-2 max-h-72 overflow-y-auto pr-1">
+                    <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300">
+                        <div class="flex justify-between text-[10px] text-purple-400 mb-1">
+                            <span>[READY]</span>
+                            <span id="log-rpc-label">proton.greymass.com</span>
+                        </div>
+                        <div>House: <span class="text-yellow-300" id="log-house-label">nhacai1</span></div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <!-- Wallet Modal -->
+    <div id="wallet-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#4c060c] to-[#260205] border-2 border-yellow-500 p-5 shadow-2xl space-y-3.5">
+            <div class="flex items-center justify-between border-b border-yellow-600/30 pb-2.5">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-yellow-300">Kết Nối Ví XPR Network</h3>
+                    <p class="text-[11px] text-amber-200/75">Hỗ trợ cả trình duyệt điện thoại và máy tính</p>
+                </div>
+                <button type="button" onclick="appCloseWalletModal()" class="w-8 h-8 rounded-full bg-black/40 text-amber-200 font-bold">✕</button>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-black/40 border border-yellow-600/30 text-xs">
+                <div class="text-amber-300/70">Trạng thái ví:</div>
+                <div id="modal-wallet-status" class="text-sm font-extrabold text-white mt-0.5">bao.proton (Demo)</div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="appConnectWebAuth()"
+                    class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 border border-purple-400/50 flex items-center justify-between text-left text-white shadow-lg">
+                    <div>
+                        <div class="font-bold text-sm">Kết nối ví WebAuth thật (Mainnet)</div>
+                        <div class="text-[11px] text-purple-200">Mở WebAuth / QR để ký giao dịch XPR thật</div>
+                    </div>
+                    <span class="text-xl">📱</span>
+                </button>
+
+                <button type="button" id="btn-modal-disconnect" onclick="appDisconnectWallet()"
+                    class="hidden w-full p-3 rounded-2xl bg-rose-950/80 border border-rose-500/50 flex items-center justify-between text-left text-rose-200">
+                    <div>
+                        <div class="font-bold text-sm">Ngắt kết nối / Đổi ví</div>
+                        <div class="text-[11px] opacity-80">Đăng xuất phiên ví hiện tại</div>
+                    </div>
+                    <span class="text-lg">🔌</span>
+                </button>
+
+                <button type="button" onclick="appUseDemo()"
+                    class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-yellow-600 border border-yellow-300 flex items-center justify-between text-left text-red-950 shadow-lg">
+                    <div>
+                        <div class="font-extrabold text-sm">Chơi Demo (10,000 XPR)</div>
+                        <div class="text-[11px] font-semibold opacity-90">Chơi thử ngay không cần ví thật</div>
+                    </div>
+                    <span class="text-xl">🎮</span>
+                </button>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-black/30 border border-amber-500/20 text-[10px] text-amber-200/70 leading-relaxed">
+                Mẹo trên điện thoại: Nếu trình duyệt phụ (như trình duyệt trong ứng dụng) chặn mở app WebAuth, hãy mở liên kết bằng Chrome/Safari hoặc dùng chế độ Demo để chơi mượt mà.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const ITEMS = [
+                { id: 'nai', name: 'Nai', emoji: '🦌', color: 'text-amber-800', badgeBg: 'bg-amber-600' },
+                { id: 'bau', name: 'Bầu', emoji: '🎃', color: 'text-emerald-800', badgeBg: 'bg-emerald-600' },
+                { id: 'ga',  name: 'Gà',  emoji: '🐓', color: 'text-red-700',     badgeBg: 'bg-red-600' },
+                { id: 'ca',  name: 'Cá',  emoji: '🐟', color: 'text-sky-800',     badgeBg: 'bg-sky-600' },
+                { id: 'cua', name: 'Cua', emoji: '🦀', color: 'text-orange-700',  badgeBg: 'bg-orange-600' },
+                { id: 'tom', name: 'Tôm', emoji: '🦐', color: 'text-rose-700',    badgeBg: 'bg-rose-600' }
+            ];
+
+            const state = {
+                networkMode: 'demo',
+                accountName: 'bao.proton',
+                houseAccount: 'nhacai1',
+                rpcEndpoint: 'https://proton.greymass.com',
+                chainId: '384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0',
+                autoScanPayouts: true,
+                balance: 10000,
+                selectedChip: 1,
+                bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
+                previousBets: null,
+                isRolling: false,
+                isBowlClosed: false,
+                roundNumber: 1024,
+                winningIds: [],
+                history: [],
+                seenPayoutTxIds: new Set(),
+                soundEnabled: true,
+                protonSession: null,
+                protonLink: null
+            };
+
+            let audioCtx = null;
+
+            function toast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                const styles = {
+                    info: 'bg-slate-900/95 border-yellow-500/70 text-amber-100',
+                    success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+                    warning: 'bg-amber-950/95 border-amber-400 text-amber-100',
+                    error: 'bg-rose-950/95 border-rose-400 text-rose-100'
+                };
+                el.className = `pointer-events-auto px-3.5 py-2 rounded-2xl border shadow-2xl text-xs font-semibold backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+                el.textContent = message;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    setTimeout(() => el.remove(), 250);
+                }, 3200);
+            }
+
+            function playSfx(type) {
+                if (!state.soundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        const AC = window.AudioContext || window.webkitAudioContext;
+                        audioCtx = new AC();
+                    }
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    if (type === 'chip') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(1400, now);
+                        osc.frequency.exponentialRampToValueAtTime(2500, now + 0.045);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(now); osc.stop(now + 0.055);
+                    } else if (type === 'shake') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(180 + Math.random() * 200, now);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(now); osc.stop(now + 0.05);
+                    } else if (type === 'win') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(659.25, now);
+                        osc.frequency.setValueAtTime(1046.5, now + 0.1);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(now); osc.stop(now + 0.35);
+                    } else if (type === 'lose') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(210, now);
+                        osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.start(now); osc.stop(now + 0.28);
+                    }
+                } catch (_) {}
+            }
+
+            function fmt(amount) {
+                return Number(amount).toLocaleString('en-US', {
+                    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+                    maximumFractionDigits: 4
+                });
+            }
+
+            function renderBoard() {
+                const grid = document.getElementById('betting-grid');
+                grid.innerHTML = '';
+                ITEMS.forEach(item => {
+                    const betAmt = state.bets[item.id];
+                    const winCount = state.winningIds.filter(id => id === item.id).length;
+                    const isWin = winCount > 0;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => placeBet(item.id);
+                    btn.className = `bet-tile rounded-2xl p-2.5 sm:p-4 flex flex-col items-center justify-between min-h-[124px] sm:min-h-[150px] ${isWin ? 'tile-winner' : ''}`;
+                    btn.innerHTML = `
+                        <div class="w-full flex items-center justify-between h-4">
+                            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-900/10 text-amber-900">${item.id}</span>
+                            ${isWin ? `<span class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold">x${winCount}</span>` : ''}
+                        </div>
+                        <span class="text-4xl sm:text-6xl my-0.5">${item.emoji}</span>
+                        <div class="text-sm sm:text-lg font-extrabold uppercase ${item.color}">${item.name}</div>
+                        <div class="mt-1 w-full">
+                            ${betAmt > 0
+                                ? `<div class="w-full py-1 px-2 rounded-xl ${item.badgeBg} text-white font-mono-code font-bold text-xs">🪙 ${fmt(betAmt)} XPR</div>`
+                                : `<div class="w-full py-1 px-2 rounded-xl bg-amber-950/10 text-amber-900/65 font-semibold text-[10px] sm:text-[11px]">+ Đặt ${fmt(state.selectedChip)} XPR</div>`
+                            }
+                        </div>
+                    `;
+                    grid.appendChild(btn);
+                });
+            }
+
+            function updateUI() {
+                document.getElementById('ui-balance').textContent = fmt(state.balance);
+                const totalBet = Object.values(state.bets).reduce((a, b) => a + b, 0);
+                document.getElementById('ui-total-bet').textContent = fmt(totalBet);
+                document.getElementById('round-number').textContent = state.roundNumber;
+                document.getElementById('ui-house-badge').textContent = state.houseAccount;
+                document.getElementById('log-house-label').textContent = state.houseAccount;
+
+                try {
+                    document.getElementById('log-rpc-label').textContent = new URL(state.rpcEndpoint).host;
+                } catch (_) {
+                    document.getElementById('log-rpc-label').textContent = state.rpcEndpoint;
+                }
+
+                const walletBtnText = document.getElementById('wallet-btn-text');
+                const disBtn = document.getElementById('btn-disconnect');
+                const modalDisBtn = document.getElementById('btn-modal-disconnect');
+                const modalStatus = document.getElementById('modal-wallet-status');
+
+                if (state.networkMode === 'demo') {
+                    walletBtnText.textContent = `${state.accountName} (Demo)`;
+                    modalStatus.textContent = `${state.accountName} (Demo)`;
+                    disBtn.classList.add('hidden');
+                    modalDisBtn.classList.add('hidden');
+                } else if (state.protonSession) {
+                    walletBtnText.textContent = `${state.accountName} (Live)`;
+                    modalStatus.textContent = `${state.accountName} (Mainnet Live)`;
+                    disBtn.classList.remove('hidden');
+                    modalDisBtn.classList.remove('hidden');
+                } else {
+                    walletBtnText.textContent = 'Kết nối ví';
+                    modalStatus.textContent = 'Chưa kết nối ví WebAuth';
+                    disBtn.classList.add('hidden');
+                    modalDisBtn.classList.add('hidden');
+                }
+            }
+
+            function placeBet(id) {
+                if (state.isRolling) return toast('Đang xóc đĩa, chờ mở bát!', 'warning');
+                if (state.balance < state.selectedChip) return toast('Không đủ XPR! Bấm +5k để nhận thêm Demo.', 'error');
+                state.winningIds = [];
+                state.balance = Number((state.balance - state.selectedChip).toFixed(4));
+                state.bets[id] = Number((state.bets[id] + state.selectedChip).toFixed(4));
+                playSfx('chip');
+                updateUI();
+                renderBoard();
+            }
+
+            function appendLog(entry) {
+                const list = document.getElementById('tx-log-list');
+                const div = document.createElement('div');
+                if (entry.error) {
+                    div.className = 'p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/60 text-rose-200 space-y-1';
+                    div.innerHTML = `<div class="text-[10px] font-bold text-rose-400">⚠ LỖI: ${entry.tag}</div><div class="break-all">${entry.message}</div>`;
+                } else {
+                    const isPayout = entry.type === 'PAYOUT';
+                    div.className = `p-2.5 rounded-xl border ${isPayout ? 'bg-emerald-950/40 border-emerald-500/40' : 'bg-slate-900/90 border-slate-700/80'} space-y-1`;
+                    div.innerHTML = `
+                        <div class="flex justify-between text-[10px]">
+                            <span class="font-bold ${isPayout ? 'text-emerald-400' : 'text-amber-400'}">${isPayout ? '⬇ PAYOUT' : '⬆ BET'}</span>
+                            <span class="text-slate-400">${new Date().toLocaleTimeString('vi-VN')}</span>
+                        </div>
+                        <div class="flex justify-between text-xs font-bold">
+                            <span>${entry.from} → ${entry.to}</span>
+                            <span class="${isPayout ? 'text-emerald-300' : 'text-rose-300'}">${entry.amount}</span>
+                        </div>
+                        <div class="text-[10px] text-purple-300 truncate">Memo: "${entry.memo}"</div>
+                    `;
+                }
+                list.prepend(div);
+            }
+
+            async function getProtonSDK() {
+                const resolveFn = () => {
+                    const c = window.ProtonWebSDK;
+                    return typeof c === 'function' ? c : (c?.default || c?.ProtonWebSDK || null);
+                };
+
+                let fn = resolveFn();
+                if (typeof fn === 'function') return fn;
+
+                // Inject fallback classic script from jsdelivr if unpkg was blocked or slow
+                if (!document.getElementById('proton-sdk-fallback')) {
+                    await new Promise((resolve) => {
+                        const s = document.createElement('script');
+                        s.id = 'proton-sdk-fallback';
+                        s.src = 'https://cdn.jsdelivr.net/npm/@proton/web-sdk@4.2.20/dist/index.js';
+                        s.crossOrigin = 'anonymous';
+                        s.onload = resolve;
+                        s.onerror = resolve;
+                        document.head.appendChild(s);
+                    });
+                }
+
+                const start = Date.now();
+                while (Date.now() - start < 3500) {
+                    fn = resolveFn();
+                    if (typeof fn === 'function') return fn;
+                    await new Promise(r => setTimeout(r, 150));
+                }
+                return null;
+            }
+
+            async function fetchBalance(account) {
+                try {
+                    const res = await fetch(`${state.rpcEndpoint}/v1/chain/get_currency_balance`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code: 'eosio.token', account, symbol: 'XPR' })
+                    });
+                    const data = await res.json();
+                    state.balance = Array.isArray(data) && data[0] ? parseFloat(data[0].split(' ')[0]) : 0;
+                    updateUI();
+                } catch (_) {}
+            }
+
+            async function scanPayouts(baselineOnly = false) {
+                if (!state.autoScanPayouts || state.networkMode !== 'mainnet' || !state.protonSession?.auth) return;
+                const player = state.protonSession.auth.actor.toString();
+                for (const base of ['https://api.protonnz.com', 'https://proton.api.atomicassets.io']) {
+                    try {
+                        const res = await fetch(`${base}/v2/history/get_actions?account=${encodeURIComponent(player)}&filter=eosio.token:transfer&limit=12`);
+                        if (!res.ok) continue;
+                        const data = await res.json();
+                        if (!Array.isArray(data.actions)) continue;
+                        for (const act of data.actions) {
+                            const d = act.act?.data || {};
+                            if (d.from === state.houseAccount && d.to === player && d.symbol === 'XPR') {
+                                if (state.seenPayoutTxIds.has(act.trx_id)) continue;
+                                state.seenPayoutTxIds.add(act.trx_id);
+                                if (!baselineOnly) {
+                                    const amt = parseFloat(d.amount || 0);
+                                    const memo = d.memo || '';
+                                    appendLog({ type: 'PAYOUT', from: state.houseAccount, to: player, amount: `+${fmt(amt)} XPR`, memo });
+                                    const matchDice = memo.match(/\[([a-z-]+)\]/i);
+                                    if (matchDice) {
+                                        const faces = matchDice[1].split('-').map(id => ITEMS.find(it => it.id === id)).filter(Boolean);
+                                        if (faces.length === 3) {
+                                            faces.forEach((it, idx) => {
+                                                document.getElementById(`die-${idx}`).innerHTML = `
+                                                    <span class="text-2xl sm:text-4xl">${it.emoji}</span>
+                                                    <span class="text-[9px] font-bold text-slate-700 uppercase">${it.name}</span>
+                                                `;
+                                            });
+                                            state.winningIds = faces.map(f => f.id);
+                                            renderBoard();
+                                        }
+                                    }
+                                    if (amt > 0.001) {
+                                        playSfx('win');
+                                        toast(`Nhận +${fmt(amt)} XPR từ ${state.houseAccount}!`, 'success');
+                                        fetchBalance(player);
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    } catch (_) {}
+                }
+            }
+
+            // Public handlers
+            window.appToggleSound = () => {
+                state.soundEnabled = !state.soundEnabled;
+                document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            };
+
+            window.appOpenWalletModal = () => {
+                const m = document.getElementById('wallet-modal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            };
+
+            window.appCloseWalletModal = () => {
+                const m = document.getElementById('wallet-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            window.appUseDemo = () => {
+                state.networkMode = 'demo';
+                state.protonSession = null;
+                state.protonLink = null;
+                state.accountName = 'bao.proton';
+                if (state.balance <= 0) state.balance = 10000;
+                document.getElementById('btn-faucet').classList.remove('hidden');
+                document.getElementById('mode-demo-btn').className = 'px-2 py-1 rounded-lg font-semibold transition bg-yellow-500 text-red-950';
+                document.getElementById('mode-mainnet-btn').className = 'px-2 py-1 rounded-lg font-semibold text-amber-200/80';
+                updateUI();
+                window.appCloseWalletModal();
+                toast('Đã chuyển sang ví Demo (10,000 XPR)', 'success');
+            };
+
+            window.appSwitchMode = (mode) => {
+                if (mode === 'demo') {
+                    window.appUseDemo();
+                } else {
+                    state.networkMode = 'mainnet';
+                    document.getElementById('mode-mainnet-btn').className = 'px-2 py-1 rounded-lg font-semibold transition bg-purple-600 text-white';
+                    document.getElementById('mode-demo-btn').className = 'px-2 py-1 rounded-lg font-semibold text-amber-200/80';
+                    if (!state.protonSession) {
+                        state.accountName = '';
+                        state.balance = 0;
+                        document.getElementById('btn-faucet').classList.add('hidden');
+                        updateUI();
+                        window.appConnectWebAuth();
+                    } else {
+                        updateUI();
+                    }
+                }
+            };
+
+            window.appDisconnectWallet = async () => {
+                try {
+                    if (state.protonLink && state.protonSession) {
+                        await state.protonLink.removeSession('Bau Cua XPR', state.protonSession.auth, state.chainId);
+                    }
+                } catch (_) {}
+                state.protonSession = null;
+                state.protonLink = null;
+                state.accountName = '';
+                state.balance = 0;
+                state.seenPayoutTxIds.clear();
+                window.appCloseWalletModal();
+                updateUI();
+                toast('Đã ngắt kết nối ví.', 'info');
+            };
+
+            window.appConnectWebAuth = async () => {
+                window.appCloseWalletModal();
+                try {
+                    toast('Đang mở kết nối ví WebAuth...', 'info');
+                    const sdkFn = await getProtonSDK();
+                    if (typeof sdkFn !== 'function') {
+                        throw new Error('Không tải được thư viện WebAuth SDK. Hãy thử mở bằng Chrome/Safari.');
+                    }
+                    const resp = await sdkFn({
+                        linkOptions: {
+                            endpoints: [state.rpcEndpoint, 'https://proton.greymass.com', 'https://rpc.api.protonchain.com'],
+                            chainId: state.chainId,
+                            restoreSession: false
+                        },
+                        transportOptions: { requestAccount: '', requestStatus: true },
+                        selectorOptions: { appName: 'Bau Cua XPR', appLogo: '' }
+                    });
+                    if (resp?.session?.auth) {
+                        state.networkMode = 'mainnet';
+                        state.protonSession = resp.session;
+                        state.protonLink = resp.link || null;
+                        state.accountName = resp.session.auth.actor.toString();
+                        document.getElementById('btn-faucet').classList.add('hidden');
+                        document.getElementById('mode-mainnet-btn').className = 'px-2 py-1 rounded-lg font-semibold transition bg-purple-600 text-white';
+                        document.getElementById('mode-demo-btn').className = 'px-2 py-1 rounded-lg font-semibold text-amber-200/80';
+                        await fetchBalance(state.accountName);
+                        await scanPayouts(true);
+                        updateUI();
+                        toast(`Đã kết nối ví ${state.accountName}!`, 'success');
+                    } else {
+                        throw new Error('Phiên đăng nhập WebAuth chưa hoàn tất hoặc đã bị hủy.');
+                    }
+                } catch (err) {
+                    const msg = err?.message || String(err);
+                    appendLog({ error: true, tag: 'WEBAUTH', message: msg });
+                    updateUI();
+                    toast(`Không kết nối được ví: ${msg}`, 'error');
+                }
+            };
+
+            window.appSelectChip = (amt) => {
+                state.selectedChip = amt;
+                playSfx('chip');
+                document.querySelectorAll('.poker-chip').forEach(b => b.classList.toggle('selected', Number(b.dataset.chip) === amt));
+                renderBoard();
+            };
+
+            window.appClearBets = () => {
+                if (state.isRolling) return;
+                const total = Object.values(state.bets).reduce((a, b) => a + b, 0);
+                if (!total) return;
+                state.balance = Number((state.balance + total).toFixed(4));
+                Object.keys(state.bets).forEach(k => state.bets[k] = 0);
+                state.winningIds = [];
+                playSfx('chip');
+                updateUI();
+                renderBoard();
+            };
+
+            window.appRebet = () => {
+                if (state.isRolling || !state.previousBets) return toast('Chưa có cược ván trước!', 'warning');
+                const cur = Object.values(state.bets).reduce((a, b) => a + b, 0);
+                state.balance = Number((state.balance + cur).toFixed(4));
+                Object.keys(state.bets).forEach(k => state.bets[k] = 0);
+                const prev = Object.values(state.previousBets).reduce((a, b) => a + b, 0);
+                if (state.balance < prev) return toast('Không đủ số dư để cược lại!', 'error');
+                state.balance = Number((state.balance - prev).toFixed(4));
+                state.bets = { ...state.previousBets };
+                state.winningIds = [];
+                playSfx('chip');
+                updateUI();
+                renderBoard();
+            };
+
+            window.appStartRoll = async () => {
+                if (state.isRolling) return;
+                const totalBet = Object.values(state.bets).reduce((a, b) => a + b, 0);
+                const memo = Object.entries(state.bets).filter(([, v]) => v > 0).map(([k, v]) => `${k}:${v}`).join(',') || 'free_roll';
+                if (totalBet > 0) state.previousBets = { ...state.bets };
+
+                if (state.networkMode === 'mainnet') {
+                    if (!state.protonSession?.auth) {
+                        toast('Hãy kết nối ví WebAuth trước!', 'warning');
+                        return window.appOpenWalletModal();
+                    }
+                    if (totalBet <= 0) return toast('Hãy chọn cửa và đặt cược trước!', 'warning');
+                    try {
+                        const actor = state.protonSession.auth.actor.toString();
+                        const perm = state.protonSession.auth.permission.toString() || 'active';
+                        toast(`Đang gửi lệnh ${fmt(totalBet)} XPR tới ${state.houseAccount}...`, 'info');
+                        await state.protonSession.transact({
+                            actions: [{
+                                account: 'eosio.token',
+                                name: 'transfer',
+                                authorization: [{ actor, permission: perm }],
+                                data: { from: actor, to: state.houseAccount, quantity: `${totalBet.toFixed(4)} XPR`, memo }
+                            }]
+                        });
+                        state.balance = Math.max(0, Number((state.balance - totalBet).toFixed(4)));
+                        updateUI();
+                        setTimeout(() => fetchBalance(actor), 2000);
+                        setTimeout(() => scanPayouts(false), 3500);
+                    } catch (err) {
+                        const msg = err?.message || String(err);
+                        appendLog({ error: true, tag: 'TRANSFER', message: msg });
+                        return toast(`Lỗi giao dịch: ${msg}`, 'error');
+                    }
+                }
+
+                state.isRolling = true;
+                state.winningIds = [];
+                renderBoard();
+                document.getElementById('btn-roll').disabled = true;
+                document.getElementById('btn-roll-text').textContent = 'Đang xóc...';
+                if (totalBet > 0) {
+                    appendLog({ type: 'BET', from: state.accountName, to: state.houseAccount, amount: `-${fmt(totalBet)} XPR`, memo });
+                }
+
+                const bowl = document.getElementById('bowl-cover');
+                const assembly = document.getElementById('shaker-assembly');
+                bowl.classList.remove('bowl-opened');
+                state.isBowlClosed = true;
+
+                setTimeout(() => {
+                    assembly.classList.add('is-shaking');
+                    const iv = setInterval(() => playSfx('shake'), 120);
+                    setTimeout(() => {
+                        clearInterval(iv);
+                        assembly.classList.remove('is-shaking');
+
+                        const rolled = [
+                            ITEMS[Math.floor(Math.random() * 6)],
+                            ITEMS[Math.floor(Math.random() * 6)],
+                            ITEMS[Math.floor(Math.random() * 6)]
+                        ];
+                        rolled.forEach((it, idx) => {
+                            document.getElementById(`die-${idx}`).innerHTML = `
+                                <span class="text-2xl sm:text-4xl">${it.emoji}</span>
+                                <span class="text-[9px] font-bold text-slate-700 uppercase">${it.name}</span>
+                            `;
+                        });
+                        bowl.classList.add('bowl-opened');
+                        state.isBowlClosed = false;
+
+                        state.winningIds = rolled.map(r => r.id);
+                        let ret = 0;
+                        ITEMS.forEach(it => {
+                            const b = state.bets[it.id];
+                            if (b > 0) {
+                                const hits = rolled.filter(r => r.id === it.id).length;
+                                if (hits > 0) ret += b + b * hits;
+                            }
+                        });
+                        ret = Number(ret.toFixed(4));
+                        if (state.networkMode === 'demo') state.balance = Number((state.balance + ret).toFixed(4));
+                        Object.keys(state.bets).forEach(k => state.bets[k] = 0);
+
+                        const names = rolled.map(r => `${r.emoji} ${r.name}`).join(' - ');
+                        if (ret > 0) {
+                            playSfx('win');
+                            document.getElementById('game-status-title').textContent = `🎉 THẮNG +${fmt(ret)} XPR!`;
+                            if (state.networkMode === 'demo') {
+                                appendLog({ type: 'PAYOUT', from: state.houseAccount, to: state.accountName, amount: `+${fmt(ret)} XPR`, memo: `win:${rolled.map(r=>r.id).join('-')}` });
+                            }
+                        } else {
+                            playSfx('lose');
+                            document.getElementById('game-status-title').textContent = `Kết quả: ${names}`;
+                        }
+
+                        state.history.unshift({ roundId: state.roundNumber, results: rolled, totalBet, totalReturn: ret, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) });
+                        document.getElementById('history-count').textContent = `${state.history.length} ván`;
+                        document.getElementById('history-list').innerHTML = state.history.slice(0, 15).map(h => `
+                            <div class="flex items-center justify-between p-2 rounded-xl bg-black/40 border border-yellow-600/30 text-xs">
+                                <span class="font-mono-code text-[11px] text-amber-400">#${h.roundId}</span>
+                                <span class="text-base">${h.results.map(x => x.emoji).join('')}</span>
+                                <span class="font-mono-code text-[11px] ${h.totalReturn - h.totalBet > 0 ? 'text-emerald-400 font-bold' : 'text-rose-400'}">
+                                    ${h.totalBet > 0 ? `${h.totalReturn - h.totalBet >= 0 ? '+' : ''}${fmt(h.totalReturn - h.totalBet)}` : 'Xem'}
+                                </span>
+                            </div>
+                        `).join('');
+
+                        state.roundNumber += 1;
+                        state.isRolling = false;
+                        document.getElementById('btn-roll').disabled = false;
+                        document.getElementById('btn-roll-text').textContent = 'Xóc & Đặt Cược';
+                        updateUI();
+                        renderBoard();
+                    }, 1350);
+                }, 300);
+            };
+
+            window.appToggleBowl = () => {
+                if (state.isRolling) return;
+                state.isBowlClosed = !state.isBowlClosed;
+                document.getElementById('bowl-cover').classList.toggle('bowl-opened', !state.isBowlClosed);
+            };
+
+            window.appSaveConfig = () => {
+                const h = document.getElementById('cfg-house-account').value.trim().toLowerCase();
+                const r = document.getElementById('cfg-rpc-endpoint').value.trim();
+                if (!h || !r.startsWith('http')) return toast('Cấu hình chưa hợp lệ!', 'error');
+                state.houseAccount = h;
+                state.rpcEndpoint = r;
+                updateUI();
+                toast(`Đã lưu nhà cái: ${h}`, 'success');
+            };
+
+            window.appToggleAutoScan = () => {
+                state.autoScanPayouts = document.getElementById('cfg-auto-payout-scan').checked;
+                const b = document.getElementById('watcher-status-badge');
+                b.textContent = state.autoScanPayouts ? 'Auto-Scan: ON' : 'Auto-Scan: OFF';
+            };
+
+            window.appClearLogs = () => {
+                document.getElementById('tx-log-list').innerHTML = '';
+            };
+
+            window.appClaimFaucet = () => {
+                if (state.networkMode !== 'demo') return;
+                state.balance = Number((state.balance + 5000).toFixed(4));
+                playSfx('win');
+                updateUI();
+                toast('Đã cộng +5,000 XPR Demo!', 'success');
+            };
+
+            window.addEventListener('DOMContentLoaded', () => {
+                renderBoard();
+                updateUI();
+                setInterval(() => scanPayouts(false), 4000);
+            });
+        })();
+    </script>
+</body>
+</html>
